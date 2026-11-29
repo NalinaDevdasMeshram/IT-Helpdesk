@@ -1,22 +1,23 @@
 import User from "../models/User.js";
-import JWT from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 
 // Generate token
 const tokenSign = (id) => {
-  return JWT.sign({ id }, process.env.JWT_SECRET, {
-    expiresIn: "1d",
+  return jwt.sign({ id }, process.env.JWT_SECRET, {
+    expiresIn: "7d",
   });
 };
-console.log("tokenSign", tokenSign);
+
 // Register User
 export const registerUser = async (req, res) => {
   try {
+    console.log("Request body:", req.body);
     const { name, email, password } = req.body;
     // validate input
-    if (!name || !email || !password) {
-      return res.status(400).json({ message: "All feild required" });
+    if (!name?.trim() || !email?.trim() || !password) {
+      return res.status(400).json({ message: "All feild required." });
     }
-    // password length must be 6
+    // password length must be 10
     if (password.length < 6) {
       return res
         .status(400)
@@ -53,24 +54,23 @@ export const registerUser = async (req, res) => {
       return res.status(409).json({ message: "Email Already exist." });
     }
     return res
-      .status(404)
+      .status(500)
       .json({ message: "Internal Server error", error: error.message });
   }
 };
 
-// Login User
+//Login User
 
 export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) {
       return res
-        .status(404)
-        .json({ message: "email and password both required" });
+        .status(400)
+        .json({ message: "email and password are required" });
     }
 
     // find user and retrive hashed password
-
     const user = await User.findOne({
       email: email.trim().toLowerCase(),
     }).select("+password");
@@ -97,7 +97,6 @@ export const loginUser = async (req, res) => {
 };
 
 //get the user Details
-
 export const getMyDetails = async (req, res) => {
   return res.status(200).json({
     message: "User fetched successfully",

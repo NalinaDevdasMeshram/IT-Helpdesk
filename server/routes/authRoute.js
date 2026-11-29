@@ -8,7 +8,7 @@ import {
 } from "../controllers/authController.js";
 
 router.post("/register", registerUser);
-router.post("/login", protect, loginUser);
+router.post("/login", loginUser);
 router.get("/me", protect, getMyDetails);
 
 export default router;

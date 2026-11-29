@@ -15,9 +15,10 @@ const UserSchema = new mongoose.Schema(
       lowercase: true,
     },
     password: {
-      type: "string",
+      type: String,
       required: true,
-      trim: true,
+      minlength: 6,
+      select: false,
     },
     role: {
       type: String,
@@ -37,7 +38,6 @@ UserSchema.pre("save", async function () {
 });
 
 //compare entered password with hashed password
-
 UserSchema.methods.matchPassword = function (plain) {
   return bcrypt.compare(plain, this.password);
 };

@@ -23,7 +23,7 @@ const TicketSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: ["PENDING", "IN-PROGRESS", "CLOSED", "RESOLVED"],
-      default: "pending",
+      default: "PENDING",
     },
     requester: {
       type: mongoose.Schema.Types.ObjectId,

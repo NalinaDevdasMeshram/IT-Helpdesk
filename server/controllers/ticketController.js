@@ -1,38 +1,36 @@
 import Ticketmodel from "../models/Ticket.js";
+
+// creatig tickets
 export const createTicket = async (req, res) => {
   try {
-    const { subject, description, category, priority, status, requester } =
-      req.body;
+    const { subject, description, category, priority } = req.body;
     // validate required feild
-    if (
-      !subject ||
-      !description ||
-      !category ||
-      !priority ||
-      !status ||
-      !requester
-    ) {
+    if (!subject?.trim() || !description?.trim() || !category || !priority) {
       return res.status(400).json({
         success: false,
-        message:
-          "subject, description, category, priority, requester are required feild",
+        message: " All feild required.",
       });
     }
     // created ticket in mongodb
     const ticket = await Ticketmodel.create({
-      subject,
-      description,
+      subject: subject.trim(),
+      description: description.trim(),
       category,
       priority,
-      status,
-      requester,
+      status: "PENDING",
+      requester: req.user._id,
     });
+
     return res.status(200).json({
       success: true,
       message: "Ticket created successfully",
       ticket,
     });
   } catch (error) {
+    console.log("error", error.message);
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ success: false, message: error.message });
+    }
     return res.status(500).json({
       success: false,
       message: "Failed to created ticket",
@@ -40,6 +38,8 @@ export const createTicket = async (req, res) => {
     });
   }
 };
+
+// Get All Tickets
 export const getAllTickets = async (req, res) => {
   try {
     const tickets = await Ticketmodel.find()
@@ -58,6 +58,7 @@ export const getAllTickets = async (req, res) => {
   }
 };
 
+// get particular tickets
 export const getTicketById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -74,13 +75,15 @@ export const getTicketById = async (req, res) => {
     }
 
     const userId = req.user._id.toString();
-    const isRequester = ticket.requester?._id.toString();
-    const isAssignedTo = ticket.assignedTo?._id.toString();
+    const isRequester =
+      ticket.requester?._id.toString() || ticket.requester?.toString();
+    const isAssignedTo =
+      ticket.assignedTo?._id.toString() || ticket.assignedTo?.toString();
     // employee can access there own tickets
     if (
-      !isRequester === userId &&
-      !isAssignedTo === userId &&
-      !req.user.role !== "admin"
+      isRequester !== userId &&
+      !isAssignedTo !== userId &&
+      req.user.role !== "admin"
     ) {
       return res.status(403).json({
         success: false,
@@ -103,6 +106,7 @@ export const getTicketById = async (req, res) => {
   }
 };
 
+// update the ticket
 export const updateTicket = async (req, res) => {
   try {
     const { id } = req.params;
@@ -196,6 +200,7 @@ export const updateTicket = async (req, res) => {
   }
 };
 
+//Delete the tickets
 export const deleteTicket = async (req, res) => {
   try {
     const { id } = req.params;
@@ -224,9 +229,11 @@ export const deleteTicket = async (req, res) => {
     });
   }
 };
-export const addComment = async (req, res) => {
+
+// Add Comments to tickets
+export default async (req, res) => {
   try {
-    const { id } = req.body;
+    const { id } = req.params;
     const { text, internal = false } = req.body;
     // validate comment text
     if (!text || !text.trim()) {
@@ -252,7 +259,7 @@ export const addComment = async (req, res) => {
     const isrequester = requesterId === userId;
     const isassignedTo = assignedToId === userId;
 
-    if (!isadmin && !isagent && !isrequester && isassignedTo) {
+    if (!isadmin && !isrequester && isassignedTo) {
       return res.status(403).json({
         success: false,
         message: "You do not have permission to comment on this ticket",
