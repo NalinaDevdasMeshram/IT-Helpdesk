@@ -9,6 +9,7 @@ import authRoute from "./routes/authRoute.js";
 import adminRoute from "./routes/adminRoute.js";
 import ticketRoute from "./routes/ticketRoute.js";
 import reportRoute from "./routes/reportRoute.js";
+import agentRoute from "./routes/agentRoute.js";
 
 //connecting database
 connectDB();
@@ -28,7 +29,8 @@ app.use((req, res, next) => {
 
 //routes
 app.use("/api/auth", authRoute);
-app.use("/api/admin/", adminRoute);
+app.use("/api/admin", adminRoute);
+app.use("/api/agent", agentRoute);
 app.use("/api/tickets", ticketRoute);
 app.use("/api/report", reportRoute);
 

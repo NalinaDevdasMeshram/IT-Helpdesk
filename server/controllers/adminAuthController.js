@@ -1,10 +1,11 @@
 import User from "../models/User.js";
 import jwt from "jsonwebtoken";
+
 const tokenSign = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "7d" });
 };
 
-// admin_register
+//Admin Register
 export const admin_register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -17,7 +18,8 @@ export const admin_register = async (req, res) => {
         json: "password must be at least 8 character.",
       });
     }
-    // check whether an admin already exist
+
+    //check whether an admin already exist
     const roleAdmin = await User.exists({ role: "admin" });
     if (roleAdmin) {
       return res
@@ -48,6 +50,7 @@ export const admin_register = async (req, res) => {
   }
 };
 
+//Admin Login
 export const admin_login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -57,12 +60,12 @@ export const admin_login = async (req, res) => {
         .json({ success: false, message: "All feild required" });
     }
     const userExist = await User.findOne({ email }).select("+password");
-
     if (!userExist) {
       return res
         .status(409)
         .json({ success: false, message: "user already exist!" });
     }
+
     //check admin role
     if (userExist.role !== "admin") {
       return res

@@ -1,8 +1,12 @@
 import express from "express";
-const router = express.Router();
-import { commentTicket, getReport } from "../controllers/reportController.js";
+import { protect, allow } from "../middleware/auth.js";
+import {
+  adminDashboard,
+  agentDashboard,
+} from "../controllers/reportController.js";
 
-router.post("/tickets/:id/comments", commentTicket);
-router.get("/summary", getReport);
+const router = express.Router();
+router.get("/admin-dashboard", protect, allow("admin"), adminDashboard);
+router.get("/agent-dashboard", protect, allow("agent"), agentDashboard);
 
 export default router;
