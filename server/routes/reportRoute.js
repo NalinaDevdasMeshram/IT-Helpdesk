@@ -4,6 +4,7 @@ import {
   adminDashboard,
   agentDashboard,
   employeeDashboard,
+  ticketPriorityReport,
 } from "../controllers/reportController.js";
 
 const router = express.Router();
@@ -15,5 +16,6 @@ router.get(
   allow("employee"),
   employeeDashboard,
 );
+router.get("/priority-report", protect, allow("admin"), ticketPriorityReport);
 
 export default router;

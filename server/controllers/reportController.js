@@ -141,3 +141,30 @@ export const employeeDashboard = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
+
+// report prioprity
+export const ticketPriorityReport = async (req, res) => {
+  try {
+    const priorityReport = await Ticket.aggregate([
+      {
+        $group: {
+          _id: "$priority",
+          total: { $sum: 1 },
+        },
+      },
+      {
+        $sort: {
+          _id: 1,
+        },
+      },
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Ticket priority report fetched successfully",
+      priorityReport,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
