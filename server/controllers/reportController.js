@@ -1,6 +1,7 @@
 import Ticket from "../models/Ticket.js";
 import User from "../models/User.js";
 
+// Admin Dashboard
 export const adminDashboard = async (req, res) => {
   try {
     // Total tickets
@@ -83,6 +84,54 @@ export const agentDashboard = async (req, res) => {
       dashboard: {
         totalTickets,
         pendingTicket,
+        inProgressTickets,
+        resolvedTickets,
+        closedTickets,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// employee Dashboard
+export const employeeDashboard = async (req, res) => {
+  try {
+    // get the employee logged In
+    const employeeId = req.user._id;
+    //filter tickets created by id
+    const filters = {
+      requester: employeeId,
+    };
+    // count all ticket
+    const totalTickets = await Ticket.countDocuments(filters);
+    // count pending ticket
+    const pendingTickets = await Ticket.countDocuments({
+      ...filters,
+      status: "PENDING",
+    });
+    // count inprogress ticket
+    const inProgressTickets = await Ticket.countDocuments({
+      ...filters,
+      status: "IN-PROGRESS",
+    });
+
+    // count Resolved ticket
+    const resolvedTickets = await Ticket.countDocuments({
+      ...filters,
+      status: "RESOLVED",
+    });
+    // count closed ticket
+    const closedTickets = await Ticket.countDocuments({
+      ...filters,
+      status: "CLOSED",
+    });
+
+    return res.status(200).json({
+      status: true,
+      dashboard: {
+        totalTickets,
+        pendingTickets,
         inProgressTickets,
         resolvedTickets,
         closedTickets,
