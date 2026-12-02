@@ -168,3 +168,33 @@ export const ticketPriorityReport = async (req, res) => {
     return res.status(500).json({ message: error.message });
   }
 };
+
+// Ticket Category
+export const ticketCategoryReport = async (req, res) => {
+  try {
+    const categoryReport = await Ticketmodel.aggregate([
+      {
+        $group: {
+          _id: "$category",
+          total: { $sum: 1 },
+        },
+      },
+      {
+        $sort: {
+          _id: 1,
+        },
+      },
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Ticket category report fetched successfully",
+      categoryReport,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
