@@ -172,7 +172,7 @@ export const ticketPriorityReport = async (req, res) => {
 // Ticket Category
 export const ticketCategoryReport = async (req, res) => {
   try {
-    const categoryReport = await Ticketmodel.aggregate([
+    const categoryReport = await Ticket.aggregate([
       {
         $group: {
           _id: "$category",
@@ -190,6 +190,83 @@ export const ticketCategoryReport = async (req, res) => {
       success: true,
       message: "Ticket category report fetched successfully",
       categoryReport,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// Recent Ticket
+export const recentTickets = async (req, res) => {
+  try {
+    const tickets = await Ticket.find()
+      .populate("requester", "name email")
+      .populate("assignedTo", "name email")
+      .sort({ createdAt: -1 })
+      .limit(10);
+
+    return res.status(200).json({
+      success: true,
+      message: "Recent tickets fetched successfully",
+      totalTickets: tickets.length,
+      tickets,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// agent ticket wise
+export const agentTicketReport = async (req, res) => {
+  try {
+    const report = await Ticket.aggregate([
+      {
+        $match: {
+          assignedTo: { $ne: null },
+        },
+      },
+      {
+        $group: {
+          _id: "$assignedTo",
+          totalTickets: { $sum: 1 },
+        },
+      },
+      {
+        $sort: {
+          totalTickets: -1,
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "_id",
+          foreignField: "_id",
+          as: "agent",
+        },
+      },
+      {
+        $unwind: "$agent",
+      },
+      {
+        $project: {
+          _id: 0,
+          agentId: "$agent._id",
+          agentName: "$agent.name",
+          agentEmail: "$agent.email",
+          totalTickets: 1,
+        },
+      },
+    ]);
+    return res.status(200).json({
+      success: true,
+      message: "Agent ticket report fetched successfully",
+      report,
     });
   } catch (error) {
     return res.status(500).json({
