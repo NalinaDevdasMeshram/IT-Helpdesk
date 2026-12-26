@@ -19,6 +19,13 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+//Home
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "IT Help Desk API is running successfully!",
+  });
+});
 //routes
 app.use("/api/auth", authRoute);
 app.use("/api/admin", adminRoute);
