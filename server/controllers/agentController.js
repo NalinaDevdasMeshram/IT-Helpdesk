@@ -1,4 +1,5 @@
 import User from "../models/User.js";
+import Ticket from "../models/Ticket.js";
 import jwt from "jsonwebtoken";
 // Generate token
 const tokenSign = (id) => {
@@ -103,9 +104,10 @@ export const loginAgent = async (req, res) => {
 
     return res.status(200).json({
       success: true,
+
       message: "Agent login successful",
       token,
-      agent: {
+      user: {
         id: agent._id,
         name: agent.name,
         email: agent.email,
@@ -116,6 +118,33 @@ export const loginAgent = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: error.message,
+    });
+  }
+};
+
+// Get tickets assigned to logged-in Agent
+export const getMyAssignedTickets = async (req, res) => {
+  try {
+    const agentId = req.user._id;
+
+    const tickets = await Ticket.find({
+      assignedTo: agentId,
+    })
+      .populate("requester", "name email")
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      message: "Assigned tickets fetched successfully",
+      totalTickets: tickets.length,
+      tickets,
+    });
+  } catch (error) {
+    console.error("Get assigned tickets error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch assigned tickets",
     });
   }
 };

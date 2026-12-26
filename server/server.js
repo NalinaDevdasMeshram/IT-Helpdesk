@@ -19,14 +19,6 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Debug middleware
-app.use((req, res, next) => {
-  console.log("Method:", req.method);
-  console.log("URL:", req.url);
-  console.log("Body:", req.body);
-  next();
-});
-
 //routes
 app.use("/api/auth", authRoute);
 app.use("/api/admin", adminRoute);
