@@ -39,6 +39,27 @@ export const createTicket = async (req, res) => {
   }
 };
 
+// Get tickets created by the logged-in employee
+export const getMyTickets = async (req, res) => {
+  try {
+    const tickets = await Ticketmodel.find({
+      requester: req.user._id,
+    }).sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      count: tickets.length,
+      tickets,
+    });
+  } catch (error) {
+    console.error("Get my tickets error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch your tickets",
+    });
+  }
+};
 // Get All Tickets
 export const getAllTickets = async (req, res) => {
   try {
@@ -74,17 +95,10 @@ export const getTicketById = async (req, res) => {
         .json({ success: false, message: "Ticket not found" });
     }
 
-    const userId = req.user._id.toString();
-    const isRequester =
-      ticket.requester?._id.toString() || ticket.requester?.toString();
-    const isAssignedTo =
-      ticket.assignedTo?._id.toString() || ticket.assignedTo?.toString();
-    // employee can access there own tickets
-    if (
-      isRequester !== userId &&
-      !isAssignedTo !== userId &&
-      req.user.role !== "admin"
-    ) {
+    const isRequester = ticket.requester?.toString() === userId;
+    const isAssignedTo = ticket.assignedTo?.toString() === userId;
+
+    if (!isRequester && !isAssignedTo && req.user.role !== "admin") {
       return res.status(403).json({
         success: false,
         message: "You do not have permission to view this ticket",

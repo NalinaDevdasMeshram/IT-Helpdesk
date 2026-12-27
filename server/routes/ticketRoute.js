@@ -1,41 +1,37 @@
 import express from "express";
 import { protect } from "../middleware/auth.js";
 import { authorizeRoles } from "../middleware/roleMiddleware.js";
-const router = express.Router();
+
 import addComment, {
   createTicket,
   getAllTickets,
   getTicketById,
   updateTicket,
   deleteTicket,
+  getMyTickets,
 } from "../controllers/ticketController.js";
 
-// employee, agent, and admin can create a tickets
-router.post("/tickets", protect, createTicket);
+const router = express.Router();
 
-// agent and admin can view All tickets
-router.get(
-  "/tickets",
-  protect,
-  authorizeRoles("agent", "admin"),
-  getAllTickets,
-);
-// Authenticated users can view tickets
-// Ownership must be checked inside the controller
-router.get("/tickets/:id", protect, getTicketById);
+//Employee can create tickets
+router.post("/", protect, authorizeRoles("employee"), createTicket);
 
-// Agent and Admin can update tickets
-router.put(
-  "/tickets/:id",
-  protect,
-  authorizeRoles("agent", "admin"),
-  updateTicket,
-);
+//Employee can view their own tickets
+router.get("/my-tickets", protect, authorizeRoles("employee"), getMyTickets);
 
-//only admin can delete the ticket
-router.delete("/tickets/:id", protect, authorizeRoles("admin"), deleteTicket);
+//Agent and Admin can view all tickets
+router.get("/", protect, authorizeRoles("agent", "admin"), getAllTickets);
+
+//View ticket by ID
+router.get("/:id", protect, getTicketById);
+
+//Agent and Admin can update tickets
+router.put("/:id", protect, authorizeRoles("agent", "admin"), updateTicket);
+
+//Only Admin can delete tickets
+router.delete("/:id", protect, authorizeRoles("admin"), deleteTicket);
 
 //Authenticated users can add comments
-router.post("/tickets/:id/comments", protect, addComment);
+router.post("/:id/comments", protect, addComment);
 
 export default router;
