@@ -35,7 +35,6 @@ export const protect = async (req, res, next) => {
     }
 
     req.user = user;
-
     next();
   } catch (error) {
     console.log("Authentication error:", error.message);

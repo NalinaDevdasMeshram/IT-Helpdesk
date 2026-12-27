@@ -2,13 +2,14 @@ import express from "express";
 import { protect } from "../middleware/auth.js";
 import { authorizeRoles } from "../middleware/roleMiddleware.js";
 
-import addComment, {
+import {
+  addComment,
   createTicket,
+  getMyTickets,
   getAllTickets,
   getTicketById,
   updateTicket,
   deleteTicket,
-  getMyTickets,
 } from "../controllers/ticketController.js";
 
 const router = express.Router();

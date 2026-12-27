@@ -15,7 +15,7 @@ export const admin_register = async (req, res) => {
     if (password.length < 8) {
       return res.status(400).json({
         success: false,
-        json: "password must be at least 8 character.",
+        json: "Password must be at least 8 characters",
       });
     }
 
@@ -41,7 +41,7 @@ export const admin_register = async (req, res) => {
     });
     return res.status(201).json({
       success: true,
-      token: tokenSign(admin._id),
+      token: tokenSign(user._id),
       message: "Admin Registration Successful!",
       user: user,
     });
@@ -63,7 +63,7 @@ export const admin_login = async (req, res) => {
     if (!userExist) {
       return res
         .status(409)
-        .json({ success: false, message: "user already exist!" });
+        .json({ success: false, message: "Invalid email or password" });
     }
 
     //check admin role

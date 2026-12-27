@@ -58,7 +58,7 @@ export const agentDashboard = async (req, res) => {
     //total assigned ticket
     const totalTickets = await Ticket.countDocuments({ assignedTo: agentId });
     // pending Tickets
-    const pendingTicket = await Ticket.countDocuments({
+    const pendingTickets = await Ticket.countDocuments({
       assignedTo: agentId,
       status: "PENDING",
     });
@@ -83,7 +83,7 @@ export const agentDashboard = async (req, res) => {
       message: "Dashboard Create Successfully",
       dashboard: {
         totalTickets,
-        pendingTicket,
+        pendingTickets,
         inProgressTickets,
         resolvedTickets,
         closedTickets,

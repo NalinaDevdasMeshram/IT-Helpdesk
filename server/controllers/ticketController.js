@@ -1,17 +1,18 @@
 import Ticketmodel from "../models/Ticket.js";
+import User from "../models/User.js";
 
-// creatig tickets
+// Create Ticket
 export const createTicket = async (req, res) => {
   try {
     const { subject, description, category, priority } = req.body;
-    // validate required feild
+
     if (!subject?.trim() || !description?.trim() || !category || !priority) {
       return res.status(400).json({
         success: false,
-        message: " All feild required.",
+        message: "All fields are required",
       });
     }
-    // created ticket in mongodb
+
     const ticket = await Ticketmodel.create({
       subject: subject.trim(),
       description: description.trim(),
@@ -21,30 +22,36 @@ export const createTicket = async (req, res) => {
       requester: req.user._id,
     });
 
-    return res.status(200).json({
+    return res.status(201).json({
       success: true,
       message: "Ticket created successfully",
       ticket,
     });
   } catch (error) {
-    console.log("error", error.message);
+    console.error("Create ticket error:", error.message);
+
     if (error.name === "ValidationError") {
-      return res.status(400).json({ success: false, message: error.message });
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
     }
+
     return res.status(500).json({
       success: false,
-      message: "Failed to created ticket",
-      error: error.message,
+      message: "Failed to create ticket",
     });
   }
 };
 
-// Get tickets created by the logged-in employee
+// Get tickets created by logged-in employee
 export const getMyTickets = async (req, res) => {
   try {
     const tickets = await Ticketmodel.find({
       requester: req.user._id,
-    }).sort({ createdAt: -1 });
+    })
+      .populate("assignedTo", "name email")
+      .sort({ createdAt: -1 });
 
     return res.status(200).json({
       success: true,
@@ -60,67 +67,84 @@ export const getMyTickets = async (req, res) => {
     });
   }
 };
-// Get All Tickets
+
+// Get All Tickets (Admin and Agent)
 export const getAllTickets = async (req, res) => {
   try {
     const tickets = await Ticketmodel.find()
       .populate("requester", "name email")
       .populate("assignedTo", "name email")
       .sort({ createdAt: -1 });
-    console.log("ticket", tickets);
-    return res
-      .status(200)
-      .json({ success: true, count: tickets.length, tickets });
+
+    return res.status(200).json({
+      success: true,
+      count: tickets.length,
+      tickets,
+    });
   } catch (error) {
-    console.log("error", error.message);
-    return res
-      .status(500)
-      .json({ success: false, message: "Failed to fetch tickets." });
+    console.error("Get all tickets error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch tickets",
+    });
   }
 };
 
-// get particular tickets
+// Get Ticket By ID
 export const getTicketById = async (req, res) => {
   try {
     const { id } = req.params;
-    // find ticket by ID
+
     const ticket = await Ticketmodel.findById(id)
       .populate("requester", "name email")
       .populate("assignedTo", "name email");
 
-    //check if ticket exist
     if (!ticket) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Ticket not found" });
+      return res.status(404).json({
+        success: false,
+        message: "Ticket not found",
+      });
     }
 
-    const isRequester = ticket.requester?.toString() === userId;
-    const isAssignedTo = ticket.assignedTo?.toString() === userId;
+    const userId = req.user._id.toString();
 
-    if (!isRequester && !isAssignedTo && req.user.role !== "admin") {
+    const requesterId = ticket.requester?._id?.toString();
+    const assignedToId = ticket.assignedTo?._id?.toString();
+
+    const isRequester = requesterId === userId;
+    const isAssignedTo = assignedToId === userId;
+    const isAdmin = req.user.role === "admin";
+
+    if (!isRequester && !isAssignedTo && !isAdmin) {
       return res.status(403).json({
         success: false,
         message: "You do not have permission to view this ticket",
       });
     }
-    res.status(200).json({ success: true, ticket });
+
+    return res.status(200).json({
+      success: true,
+      ticket,
+    });
   } catch (error) {
-    console.log("error", error.message);
-    // Handle invalid MongoDB IDs
+    console.error("Get ticket error:", error.message);
+
     if (error.name === "CastError") {
       return res.status(400).json({
         success: false,
         message: "Invalid ticket ID",
       });
     }
-    return res
-      .status(500)
-      .json({ success: false, message: "Failed to fetch tickets." });
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch ticket",
+    });
   }
 };
 
-// update the ticket
+// Update Ticket (Admin and Assigned Agent)
 export const updateTicket = async (req, res) => {
   try {
     const { id } = req.params;
@@ -135,52 +159,65 @@ export const updateTicket = async (req, res) => {
     }
 
     const userId = req.user._id.toString();
-    const requesterId = ticket.requester.toString();
     const assignedToId = ticket.assignedTo?.toString();
 
-    // Check permissions
-    if (
-      req.user.role !== "admin" &&
-      req.user.role !== "agent" &&
-      requesterId !== userId
-    ) {
+    const isAdmin = req.user.role === "admin";
+    const isAgent = req.user.role === "agent";
+
+    // Only admin and assigned agent can update
+    if (!isAdmin && !isAgent) {
       return res.status(403).json({
         success: false,
         message: "You cannot update this ticket",
       });
     }
 
-    // Only support agents and admins can change assignment and status
-    const { subject, description, category, priority, status, assignedTo } =
-      req.body;
-
-    if (req.user.role === "employee") {
-      if (assignedTo !== undefined || status !== undefined) {
-        return res.status(403).json({
-          success: false,
-          message: "Employees cannot change assignment or ticket status",
-        });
-      }
-    }
-
-    if (req.user.role === "agent" && assignedToId !== userId) {
+    // Agent can update only assigned tickets
+    if (isAgent && assignedToId !== userId) {
       return res.status(403).json({
         success: false,
         message: "You can only update tickets assigned to you",
       });
     }
 
+    const { subject, description, category, priority, status, assignedTo } =
+      req.body;
+
     // Update allowed fields
-    if (subject !== undefined) ticket.subject = subject;
-    if (description !== undefined) ticket.description = description;
+    if (subject !== undefined) ticket.subject = subject.trim();
+    if (description !== undefined) ticket.description = description.trim();
     if (category !== undefined) ticket.category = category;
     if (priority !== undefined) ticket.priority = priority;
 
-    if (["admin", "agent"].includes(req.user.role)) {
-      if (status !== undefined) ticket.status = status;
-      if (assignedTo !== undefined && req.user.role === "admin") {
-        ticket.assignedTo = assignedTo;
+    // Admin and Agent can update status
+    if (status !== undefined) {
+      ticket.status = status;
+    }
+
+    // Only Admin can assign tickets
+    if (assignedTo !== undefined) {
+      if (!isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "Only admin can assign tickets",
+        });
       }
+
+      if (assignedTo !== null) {
+        const agent = await User.findOne({
+          _id: assignedTo,
+          role: "agent",
+        });
+
+        if (!agent) {
+          return res.status(400).json({
+            success: false,
+            message: "Invalid agent ID",
+          });
+        }
+      }
+
+      ticket.assignedTo = assignedTo;
     }
 
     const updatedTicket = await ticket.save();
@@ -214,29 +251,34 @@ export const updateTicket = async (req, res) => {
   }
 };
 
-//Delete the tickets
+// Delete Ticket (Admin only)
 export const deleteTicket = async (req, res) => {
   try {
     const { id } = req.params;
-    // find ticket by ID and delete it
+
     const ticket = await Ticketmodel.findByIdAndDelete(id);
-    // check if ticket exist
+
     if (!ticket) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Ticket not found" });
+      return res.status(404).json({
+        success: false,
+        message: "Ticket not found",
+      });
     }
-    return res
-      .status(200)
-      .json({ success: true, message: "Ticket deleted successfully" });
+
+    return res.status(200).json({
+      success: true,
+      message: "Ticket deleted successfully",
+    });
   } catch (error) {
+    console.error("Delete ticket error:", error.message);
+
     if (error.name === "CastError") {
       return res.status(400).json({
         success: false,
         message: "Invalid ticket ID",
       });
     }
-    console.error("Delete ticket error:", error.message);
+
     return res.status(500).json({
       success: false,
       message: "Failed to delete ticket",
@@ -244,49 +286,61 @@ export const deleteTicket = async (req, res) => {
   }
 };
 
-// Add Comments to tickets
-export default async (req, res) => {
+// Add Comment to Ticket
+export const addComment = async (req, res) => {
   try {
     const { id } = req.params;
     const { text, internal = false } = req.body;
-    // validate comment text
-    if (!text || !text.trim()) {
+
+    if (typeof text !== "string" || !text.trim()) {
       return res.status(400).json({
         success: false,
         message: "Comment text is required",
       });
     }
-    // find ticket by ID
+
+    if (typeof internal !== "boolean") {
+      return res.status(400).json({
+        success: false,
+        message: "Internal must be a boolean value",
+      });
+    }
+
     const ticket = await Ticketmodel.findById(id);
+
     if (!ticket) {
       return res.status(404).json({
         success: false,
         message: "Ticket not found",
       });
     }
-    const userId = req.user._id.toString();
-    const requesterId = ticket.requester?._id.toString();
-    const assignedToId = ticket.assignedTo?._id.toString();
-    //check ticket access permission
-    const isadmin = req.user.role === "admin";
-    const isagent = req.user.role === "agent";
-    const isrequester = requesterId === userId;
-    const isassignedTo = assignedToId === userId;
 
-    if (!isadmin && !isrequester && isassignedTo) {
+    const userId = req.user._id.toString();
+
+    const requesterId = ticket.requester?.toString();
+    const assignedToId = ticket.assignedTo?.toString();
+
+    // Check ticket access permission
+    const isAdmin = req.user.role === "admin";
+    const isAgent = req.user.role === "agent";
+    const isRequester = requesterId === userId;
+    const isAssignedTo = assignedToId === userId;
+
+    if (!isAdmin && !isRequester && !isAssignedTo) {
       return res.status(403).json({
         success: false,
         message: "You do not have permission to comment on this ticket",
       });
     }
-    // only support agents and admins can add internal comments
-    if (internal && !isadmin && !isagent) {
+
+    // Only admin and agent can add internal comments
+    if (internal && !isAdmin && !isAgent) {
       return res.status(403).json({
         success: false,
         message: "You do not have permission to add internal comments",
       });
     }
-    // add comment to ticket
+
     ticket.comments.push({
       author: req.user._id,
       text: text.trim(),
@@ -295,19 +349,23 @@ export default async (req, res) => {
 
     await ticket.save();
 
+    const newComment = ticket.comments[ticket.comments.length - 1];
+
     return res.status(201).json({
       success: true,
       message: "Comment added successfully",
-      comment: ticket.comments[ticket.comments.length - 1],
+      comment: newComment,
     });
   } catch (error) {
     console.error("Add comment error:", error.message);
+
     if (error.name === "CastError") {
       return res.status(400).json({
         success: false,
         message: "Invalid ticket ID",
       });
     }
+
     return res.status(500).json({
       success: false,
       message: "Failed to add comment",
